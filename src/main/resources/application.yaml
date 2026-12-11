@@ -2,6 +2,10 @@ server:
   port: ${SERVER_PORT:8124}
   servlet:
     context-path: /api
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
 
 spring:
   application:
@@ -17,21 +21,45 @@ spring:
     redis:
       host: ${REDIS_HOST:127.0.0.1}
       port: ${REDIS_PORT:6379}
-      database: ${REDIS_DATABASE:0}
+      database: ${REDIS_DATABASE:1}
       password: ${REDIS_PASSWORD:}
       timeout: 5s
   jackson:
     time-zone: Asia/Shanghai
+  session:
+    store-type: redis
+    timeout: 2h
+    redis:
+      namespace: sheng-ticket:session
 
 mybatis-plus:
   mapper-locations: classpath*:/mapper/**/*.xml
   type-aliases-package: cn.com.laning.ticket.model.entity
   configuration:
-    map-underscore-to-camel-case: true
+    map-underscore-to-camel-case: false
   global-config:
     banner: false
     db-config:
       id-type: assign_id
-      logic-delete-field: isDeleted
+      logic-delete-field: isDelete
       logic-delete-value: 1
       logic-not-delete-value: 0
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha
+  api-docs:
+    path: /v3/api-docs
+  group-configs:
+    - group: default
+      paths-to-match: "/**"
+      packages-to-scan: cn.com.laning.ticket.controller
+
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn
+
+
