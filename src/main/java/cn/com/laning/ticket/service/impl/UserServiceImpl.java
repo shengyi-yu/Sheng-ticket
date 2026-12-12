@@ -3,12 +3,17 @@ package cn.com.laning.ticket.service.impl;
 import cn.com.laning.ticket.auth.LoginUser;
 import cn.com.laning.ticket.exception.BusinessException;
 import cn.com.laning.ticket.exception.ErrorCode;
+import cn.com.laning.ticket.mapper.RoleMapper;
 import cn.com.laning.ticket.mapper.UserMapper;
+import cn.com.laning.ticket.mapper.UserRoleMapper;
 import cn.com.laning.ticket.model.dto.UserRegisterRequest;
+import cn.com.laning.ticket.model.entity.Role;
 import cn.com.laning.ticket.model.entity.User;
+import cn.com.laning.ticket.model.entity.UserRole;
 import cn.com.laning.ticket.model.vo.LoginUserVO;
 import cn.com.laning.ticket.service.DepartmentService;
 import cn.com.laning.ticket.service.UserService;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
@@ -24,12 +29,19 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import cn.hutool.core.util.StrUtil;
+import org.springframework.transaction.annotation.Transactional;
 
 
 @Service
 public class UserServiceImpl extends ServiceImpl<UserMapper, User>
     implements UserService {
 
+
+    @Resource
+    private RoleMapper roleMapper;
+
+    @Resource
+    private UserRoleMapper userRoleMapper;
 
     private final AuthenticationManager authenticationManager;
     private final PasswordEncoder passwordEncoder;
@@ -64,12 +76,13 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         } catch (AuthenticationException e) {
             throw new BusinessException(ErrorCode.PARAMS_ERROR, "账号或密码错误");
         }
-
         SecurityContextHolder.getContext().setAuthentication(authentication);
-
         LoginUser loginUser = (LoginUser) authentication.getPrincipal();
-        User user = loginUser.getUser();
+        return toVO(loginUser);
+    }
 
+    private LoginUserVO toVO(LoginUser loginUser) {
+        User user = loginUser.getUser();
         LoginUserVO vo = new LoginUserVO();
         vo.setId(user.getId());
         vo.setUserAccount(user.getUserAccount());
@@ -87,6 +100,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
      * @return
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Long register(UserRegisterRequest request) {
         if(!request.getUserPassword().equals(request.getCheckPassword())){
             throw new BusinessException(ErrorCode.PARAMS_ERROR, "两次密码不同");
@@ -114,13 +128,33 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         }catch (DuplicateKeyException e){
             throw new BusinessException(ErrorCode.PARAMS_ERROR, "账号已存在");
         }
+        
+        Role defaultRole = roleMapper.selectOne(
+                new LambdaQueryWrapper<Role>().eq(Role::getRoleCode, "USER"));
+        if (defaultRole == null) {
+            throw new BusinessException(ErrorCode.SYSTEM_ERROR, "系统缺少默认角色配置");
+        }
+
+        UserRole userRole = new UserRole();
+        userRole.setUserId(user.getId());
+        userRole.setRoleId(defaultRole.getId());
+        userRoleMapper.insert(userRole);
 
         return user.getId();
     }
 
 
     /**
-     * 用户注册
+     * 获取当前登录用户
+     * @return
      */
+    @Override
+    public LoginUserVO getLoginUser() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !(authentication.getPrincipal() instanceof LoginUser)) {
+            throw new BusinessException(ErrorCode.NOT_LOGIN_ERROR);
+        }
+        return toVO((LoginUser) authentication.getPrincipal());
+    }
 
 }

@@ -10,6 +10,9 @@ import org.springframework.security.core.userdetails.UserDetails;
 import java.util.Collection;
 import java.util.List;
 
+/**
+ * 用户详情
+ */
 @Data
 @AllArgsConstructor
 public class LoginUser implements UserDetails {

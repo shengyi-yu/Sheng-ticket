@@ -10,6 +10,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
 import java.util.Collections;
+import java.util.List;
 
 /**
  * Spring Security 在认证过程中按账号加载用户。
@@ -39,8 +40,8 @@ public class UserDetailsServiceImpl implements UserDetailsService {
             // 必须抛异常而不是返回 null，否则框架会当作内部错误
             throw new UsernameNotFoundException("账号或密码错误");
         }
-
+        List<String> roleCodes = userMapper.selectRoleCodesByUserId(user.getId());
         // 角色表尚未建立，先传空列表；建好后在这里查角色编码
-        return new LoginUser(user, Collections.emptyList());
+        return new LoginUser(user, roleCodes);
     }
 }

@@ -22,4 +22,6 @@ public interface UserService extends IService<User> {
 
 
     Long register(UserRegisterRequest request);
+
+    LoginUserVO getLoginUser();
 }

@@ -10,7 +10,9 @@ import cn.com.laning.ticket.model.vo.LoginUserVO;
 import cn.com.laning.ticket.service.UserService;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -35,5 +37,15 @@ public class AuthController {
     @PostMapping("/register")
     public BaseResponse<Long> register(@RequestBody @Valid UserRegisterRequest userRegisterRequest){
         return ResultUtils.success(userService.register(userRegisterRequest));
+    }
+
+    @PostMapping("/logout")
+    public BaseResponse<Boolean> logout(HttpServletRequest request) {
+        SecurityContextHolder.clearContext();          // 清掉当前线程的登录态
+        HttpSession session = request.getSession(false);
+        if (session != null) {
+            session.invalidate();                      // 删掉 Redis 里的 Session
+        }
+        return ResultUtils.success(true);
     }
 }
